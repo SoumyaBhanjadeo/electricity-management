@@ -1,0 +1,12 @@
+-- EXPLAIN (ANALYZE, BUFFERS) of within_radius.sql
+-- parameters: {'lon': 85.85, 'lat': 20.24, 'radius_m': 500}
+Index Scan using assets_position_geog_gist on assets  (cost=0.27..21.42 rows=1 width=87) (actual time=19.829..19.951 rows=69.00 loops=1)
+  Index Cond: (("position")::geography && _st_expand('0101000020E610000066666666667655403D0AD7A3703D3440'::geography, '500'::double precision))
+  Filter: st_dwithin(("position")::geography, '0101000020E610000066666666667655403D0AD7A3703D3440'::geography, '500'::double precision, true)
+  Rows Removed by Filter: 12
+  Index Searches: 1
+  Buffers: shared hit=131
+Planning:
+  Buffers: shared hit=84
+Planning Time: 0.582 ms
+Execution Time: 20.006 ms

@@ -1,0 +1,12 @@
+-- EXPLAIN (ANALYZE, BUFFERS) of nearest_k.sql
+-- parameters: {'lon': 85.85, 'lat': 20.24}
+Limit  (cost=0.15..138.84 rows=10 width=103) (actual time=0.020..0.134 rows=10.00 loops=1)
+  Buffers: shared hit=18
+  ->  Index Scan using assets_position_gist on assets  (cost=0.15..110924.61 rows=7998 width=103) (actual time=0.019..0.133 rows=10.00 loops=1)
+        Order By: ("position" <-> '0101000020E610000066666666667655403D0AD7A3703D3440'::geometry)
+        Index Searches: 1
+        Buffers: shared hit=18
+Planning:
+  Buffers: shared hit=27
+Planning Time: 0.049 ms
+Execution Time: 0.153 ms

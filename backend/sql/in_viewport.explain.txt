@@ -1,0 +1,14 @@
+-- EXPLAIN (ANALYZE, BUFFERS) of in_viewport.sql
+-- parameters: {'min_lon': 85.84, 'min_lat': 20.23, 'max_lon': 85.86, 'max_lat': 20.25}
+Bitmap Heap Scan on assets  (cost=15.23..425.96 rows=398 width=87) (actual time=0.122..0.230 rows=441.00 loops=1)
+  Recheck Cond: (("position" && '0103000020E61000000100000005000000F6285C8FC27555407B14AE47E13A3440F6285C8FC27555400000000000403440D7A3703D0A7755400000000000403440D7A3703D0A7755407B14AE47E13A3440F6285C8FC27555407B14AE47E13A3440'::geometry) AND (NOT deleted))
+  Heap Blocks: exact=30
+  Buffers: shared hit=53
+  ->  Bitmap Index Scan on assets_position_gist  (cost=0.00..15.13 rows=398 width=0) (actual time=0.115..0.115 rows=441.00 loops=1)
+        Index Cond: ("position" && '0103000020E61000000100000005000000F6285C8FC27555407B14AE47E13A3440F6285C8FC27555400000000000403440D7A3703D0A7755400000000000403440D7A3703D0A7755407B14AE47E13A3440F6285C8FC27555407B14AE47E13A3440'::geometry)
+        Index Searches: 1
+        Buffers: shared hit=23
+Planning:
+  Buffers: shared hit=6
+Planning Time: 0.138 ms
+Execution Time: 0.304 ms

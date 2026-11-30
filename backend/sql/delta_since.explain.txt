@@ -1,0 +1,29 @@
+-- EXPLAIN (ANALYZE, BUFFERS) of delta_since.sql
+-- parameters: {'since': '2026-10-01T00:00:00+00:00'}
+Sort  (cost=29.53..29.54 rows=3 width=224) (actual time=0.024..0.024 rows=2.00 loops=1)
+  Sort Key: a.updated_at, ('asset'::text), a.id
+  Sort Method: quicksort  Memory: 25kB
+  Buffers: shared hit=5
+  ->  Append  (cost=4.30..29.51 rows=3 width=224) (actual time=0.010..0.013 rows=2.00 loops=1)
+        Buffers: shared hit=5
+        ->  Bitmap Heap Scan on assets a  (cost=4.30..12.90 rows=2 width=209) (actual time=0.010..0.011 rows=2.00 loops=1)
+              Recheck Cond: (updated_at >= '2026-10-01 05:30:00+05:30'::timestamp with time zone)
+              Heap Blocks: exact=1
+              Buffers: shared hit=3
+              ->  Bitmap Index Scan on assets_updated_at_idx  (cost=0.00..4.30 rows=2 width=0) (actual time=0.005..0.005 rows=2.00 loops=1)
+                    Index Cond: (updated_at >= '2026-10-01 05:30:00+05:30'::timestamp with time zone)
+                    Index Searches: 1
+                    Buffers: shared hit=2
+        ->  Nested Loop  (cost=0.56..16.60 rows=1 width=255) (actual time=0.002..0.002 rows=0.00 loops=1)
+              Buffers: shared hit=2
+              ->  Index Scan using inspections_updated_at_idx on inspections i  (cost=0.28..8.30 rows=1 width=86) (actual time=0.002..0.002 rows=0.00 loops=1)
+                    Index Cond: (updated_at >= '2026-10-01 05:30:00+05:30'::timestamp with time zone)
+                    Index Searches: 1
+                    Buffers: shared hit=2
+              ->  Index Scan using assets_pkey on assets a_1  (cost=0.28..8.30 rows=1 width=17) (never executed)
+                    Index Cond: (id = i.asset_id)
+                    Index Searches: 0
+Planning:
+  Buffers: shared hit=108
+Planning Time: 0.248 ms
+Execution Time: 0.039 ms

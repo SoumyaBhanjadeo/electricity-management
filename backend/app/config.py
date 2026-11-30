@@ -16,6 +16,14 @@ class Settings(BaseSettings):
     OUTPUT_DIR: str = "outputs"
     LOG_FILE_PATH: str = "outputs/daily_import_audit.log"
 
+    # Separate from DATABASE_URL. The survey tables still use numeric
+    # latitude/longitude. This URL is the PostGIS database (geometry points).
+    POSTGIS_DATABASE_URL: str = ""
+    CENTRAL_API_BASE_URL: str = "http://127.0.0.1:8000"
+    CENTRAL_API_USERNAME: str = ""
+    CENTRAL_API_PASSWORD: str = ""
+    CENTRAL_API_MAX_REQUESTS_PER_MINUTE: int = 60
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
