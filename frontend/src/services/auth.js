@@ -27,3 +27,13 @@ export async function login(username, password) {
   writeSession(session);
   return session;
 }
+
+export async function createSurveyor({ email, username, password }) {
+  const { data } = await api.post('/auth/users', {
+    email: email.trim(),
+    username: username.trim(),
+    password,
+    role: 'surveyor',
+  });
+  return data;
+}

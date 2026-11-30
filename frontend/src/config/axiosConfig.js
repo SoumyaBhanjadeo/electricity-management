@@ -1,6 +1,33 @@
+import { NativeModules } from 'react-native';
 import axios from 'axios';
 
-const API_URL = (process.env.EXPO_PUBLIC_API_URL || '').replace(/\/$/, '');
+function devHost() {
+  let url = NativeModules?.SourceCode?.scriptURL || '';
+  if (!url) {
+    try {
+      const getDevServer = require('react-native/Libraries/Core/Devtools/getDevServer').default;
+      url = getDevServer().url || '';
+    } catch {
+      url = '';
+    }
+  }
+  const match = String(url).match(/(?:https?|exp):\/\/([^:/]+)/);
+  return match ? match[1] : '';
+}
+
+function apiBaseUrl() {
+  const configured = (process.env.EXPO_PUBLIC_API_URL || '').replace(/\/$/, '');
+  const host = devHost();
+  if (!configured || !host || host === 'localhost' || host === '127.0.0.1') {
+    return configured;
+  }
+  // A phone cannot reach 127.0.0.1 on this computer. Use the same host Metro uses.
+  return configured
+    .replace('://127.0.0.1', `://${host}`)
+    .replace('://localhost', `://${host}`);
+}
+
+const API_URL = apiBaseUrl();
 const STORAGE_KEY = 'electricity-management.session';
 
 let memorySession = null;
@@ -65,6 +92,7 @@ const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
+  config.baseURL = apiBaseUrl();
   const session = readSession();
   if (session && session.accessToken) {
     config.headers.Authorization = `Bearer ${session.accessToken}`;
@@ -76,7 +104,8 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (!error.response) {
-      return Promise.reject(new Error('Cannot reach the server.'));
+      const target = error.config?.baseURL || API_URL || 'the API';
+      return Promise.reject(new Error(`Cannot reach the server at ${target}.`));
     }
     return Promise.reject(new Error(errorMessage(error.response.data, error.response.status)));
   }

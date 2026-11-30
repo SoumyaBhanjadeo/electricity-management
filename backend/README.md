@@ -44,10 +44,10 @@ The app reads `DATABASE_URL` and `SECRET_KEY` from `.env` on startup. `POSTGIS_D
 ## 5. Run the API
 
 ```bash
-uv run fastapi dev
+uv run fastapi dev --host 0.0.0.0
 ```
 
-`uv run fastapi dev` starts the development server and reloads when code changes. The API is at [http://127.0.0.1:8000](http://127.0.0.1:8000). Interactive docs are at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
+`uv run fastapi dev --host 0.0.0.0` starts the development server on every network interface and reloads when code changes. A phone on the same Wi-Fi can then reach it. The API is at [http://127.0.0.1:8000](http://127.0.0.1:8000). Interactive docs are at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
 
 ## Tests
 
