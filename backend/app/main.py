@@ -27,6 +27,12 @@ app.include_router(reports.router)
 app.include_router(map_feed.router)
 app.include_router(upload.router)
 
+@app.get("/", tags=["Monitoring"])
+def root():
+    return {
+        "message": "Welcome to the electricity-management-backend API"
+    }
+
 @app.get("/health", tags=["Monitoring"])
 @app.get("/api/v1/status", tags=["Monitoring"])
 def health_check():
