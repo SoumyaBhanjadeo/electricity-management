@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "Electricity Management Frontend",
-    "slug": "electricity-management-frontend",
+    "name": "Electricity Management",
+    "slug": "electricity-management",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
