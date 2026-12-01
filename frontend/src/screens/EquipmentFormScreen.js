@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { getAsset } from '../db/database';
-import { queueEquipmentCreate, queueEquipmentUpdate } from '../sync/syncEngine';
+import { createEquipment, getEquipment, updateEquipment } from '../services/equipmentService';
 
 const ASSET_TYPES = ['pole', 'valve', 'manhole', 'transformer'];
 const STATUSES = ['active', 'decommissioned', 'proposed'];
@@ -75,14 +74,17 @@ export default function EquipmentFormScreen({ equipment, surveyorName, onSaved }
     const requestId = codeCheck.current + 1;
     codeCheck.current = requestId;
     setCheckingCode(true);
-    getAsset(next)
-      .then((existing) => {
-        if (codeCheck.current === requestId && existing) {
+    getEquipment(next)
+      .then(() => {
+        if (codeCheck.current === requestId) {
           setCodeError('This code is already used. Enter a different one.');
         }
       })
       .catch((err) => {
-        if (codeCheck.current === requestId) {
+        if (codeCheck.current !== requestId) {
+          return;
+        }
+        if (!/does not exist/i.test(err.message || '')) {
           setCodeError(err.message || 'Could not check this code.');
         }
       })
@@ -94,13 +96,18 @@ export default function EquipmentFormScreen({ equipment, surveyorName, onSaved }
   }
 
   async function codeIsFree(code) {
-    const existing = await getAsset(code);
-    if (existing) {
+    try {
+      await getEquipment(code);
       setCodeError('This code is already used. Enter a different one.');
       return false;
+    } catch (err) {
+      if (/does not exist/i.test(err.message || '')) {
+        setCodeError('');
+        return true;
+      }
+      setCodeError(err.message || 'Could not check this code.');
+      return false;
     }
-    setCodeError('');
-    return true;
   }
 
   function formBody() {
@@ -151,23 +158,20 @@ export default function EquipmentFormScreen({ equipment, surveyorName, onSaved }
     setSaving(true);
     try {
       if (editing) {
-        await queueEquipmentUpdate({
-          asset_id: equipment.asset_id,
-          ...formBody(),
-        });
-        onSaved(equipment.asset_id);
+        const updated = await updateEquipment(equipment.asset_id, formBody());
+        onSaved(updated.asset_id);
         return;
       }
       const free = await codeIsFree(code);
       if (!free) {
         return;
       }
-      await queueEquipmentCreate({
+      const created = await createEquipment({
         asset_id: code,
         ...formBody(),
         attribute_json: attributesForCreate.details,
       });
-      onSaved(code);
+      onSaved(created.asset_id);
     } catch (err) {
       setError(err.message || 'Could not save equipment.');
     } finally {

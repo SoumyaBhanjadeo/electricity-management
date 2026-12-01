@@ -11,11 +11,19 @@ export default function App() {
   const [session, setSession] = useState(null);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setSession(getSession());
+    let active = true;
+    const timer = setTimeout(async () => {
+      const saved = await getSession();
+      if (!active) {
+        return;
+      }
+      setSession(saved);
       setReady(true);
     }, 1200);
-    return () => clearTimeout(timer);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
   }, []);
 
   let screen = <SplashScreen />;
@@ -26,8 +34,8 @@ export default function App() {
     screen = (
       <DashboardScreen
         session={session}
-        onSignOut={() => {
-          logout();
+        onSignOut={async () => {
+          await logout();
           setSession(null);
         }}
       />
