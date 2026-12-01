@@ -1,11 +1,8 @@
 import re
-from functools import lru_cache
 from pathlib import Path
 
-from sqlalchemy import create_engine, text
+from sqlalchemy import text
 from sqlalchemy.engine import Engine
-
-from app.config import settings
 
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
 SQL_DIR = BACKEND_ROOT / "sql"
@@ -59,12 +56,13 @@ def split_sql_script(script: str) -> list[str]:
     return parts
 
 
-@lru_cache(maxsize=1)
 def get_postgis_engine() -> Engine:
-    url = settings.POSTGIS_DATABASE_URL.strip()
-    if not url:
-        raise RuntimeError("POSTGIS_DATABASE_URL is not set")
-    return create_engine(url, pool_pre_ping=True)
+    """PostGIS is an extension in the same database as the rest of the app."""
+    from app.database import engine
+
+    if engine.dialect.name != "postgresql":
+        raise RuntimeError("PostGIS needs the PostgreSQL database in DATABASE_URL.")
+    return engine
 
 
 def apply_sql_file(name: str) -> None:

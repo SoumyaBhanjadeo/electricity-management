@@ -55,7 +55,10 @@ def changes_since(since: str = Query(..., description="Return rows with updated_
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except SQLAlchemyError as exc:
-        raise HTTPException(status_code=503, detail="PostGIS database is not reachable") from exc
+        raise HTTPException(
+            status_code=503,
+            detail="Could not read geometry from this database. Enable PostGIS with CREATE EXTENSION postgis.",
+        ) from exc
 
     changes = []
     for row in rows:
@@ -76,7 +79,10 @@ def assets_geojson():
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except SQLAlchemyError as exc:
-        raise HTTPException(status_code=503, detail="PostGIS database is not reachable") from exc
+        raise HTTPException(
+            status_code=503,
+            detail="Could not read geometry from this database. Enable PostGIS with CREATE EXTENSION postgis.",
+        ) from exc
 
     payload = rows[0]["feature_collection"] if rows else {
         "type": "FeatureCollection",
