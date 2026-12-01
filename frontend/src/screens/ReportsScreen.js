@@ -2,6 +2,18 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import { getFrequentVisits, getRepairList } from '../services/reportService';
 
+const CONDITION_WORDS = {
+  GOOD: 'Good',
+  FAIR: 'Fair',
+  POOR: 'Poor',
+  CRITICAL: 'Needs repair',
+};
+
+function conditionText(score, band) {
+  const word = CONDITION_WORDS[band] || band;
+  return word ? `${score} out of 10 · ${word}` : `${score} out of 10`;
+}
+
 export default function ReportsScreen() {
   const [repairs, setRepairs] = useState([]);
   const [frequent, setFrequent] = useState([]);
@@ -42,7 +54,7 @@ export default function ReportsScreen() {
           <Text className="font-bold text-white">{item.name}</Text>
           <Text className="text-mist">{item.asset_id} · {item.asset_type}</Text>
           <Text className="text-gold">
-            {item.latest_condition_score} · {item.latest_condition_band}
+            {conditionText(item.latest_condition_score, item.latest_condition_band)}
           </Text>
         </View>
       ))}
@@ -51,7 +63,7 @@ export default function ReportsScreen() {
       {frequent.map((item) => (
         <View key={item.asset_id} className="mb-2 rounded-xl bg-panel p-3">
           <Text className="font-bold text-white">{item.name}</Text>
-          <Text className="text-mist">{item.visit_count} inspections</Text>
+          <Text className="text-mist">{item.asset_id} · {item.visit_count} checks</Text>
         </View>
       ))}
     </ScrollView>

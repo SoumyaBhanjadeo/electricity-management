@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
+import { Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import Toast from 'react-native-toast-message';
 import './global.css';
 import SplashScreen from './src/screens/SplashScreen';
 import LoginScreen from './src/screens/LoginScreen';
@@ -42,5 +44,23 @@ export default function App() {
     );
   }
 
-  return <SafeAreaProvider>{screen}</SafeAreaProvider>;
+  return (
+    <SafeAreaProvider>
+      {screen}
+      <Toast config={toastConfig} position="top" topOffset={72} />
+    </SafeAreaProvider>
+  );
 }
+
+function SuccessToast({ text1, text2 }) {
+  return (
+    <View className="mr-4 self-end rounded-xl border-l-4 border-gold bg-panel px-4 py-3">
+      <Text className="font-bold text-white">{text1}</Text>
+      {text2 ? <Text className="mt-1 text-mist">{text2}</Text> : null}
+    </View>
+  );
+}
+
+const toastConfig = {
+  success: SuccessToast,
+};

@@ -298,7 +298,7 @@ function Legend() {
           <View className="mr-1.5 h-4 w-4 items-center justify-center rounded-full bg-mist">
             <Text className="text-xs font-bold text-ink">3</Text>
           </View>
-          <Text className="text-xs text-white">Group nearby</Text>
+          <Text className="text-xs text-white">Several close together. Tap to spread them.</Text>
         </View>
       </View>
     </View>
