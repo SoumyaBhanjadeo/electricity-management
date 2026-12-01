@@ -39,7 +39,7 @@ PostgreSQL must be running and reachable at the URL in `.env`. Copy the example 
 cp .env.example .env
 ```
 
-The app reads `DATABASE_URL` and `SECRET_KEY` from `.env` on startup. `POSTGIS_DATABASE_URL` is the separate PostGIS database used by the spatial sync routes.
+The app reads `DATABASE_URL` and `SECRET_KEY` from `.env` on startup. Geometry uses the PostGIS extension in that same database (`CREATE EXTENSION postgis`), not a second database.
 
 ## 5. Run the API
 

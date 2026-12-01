@@ -1,6 +1,6 @@
 -- PostGIS store for assets and inspections.
--- Apply against a database that can CREATE EXTENSION postgis:
---   psql "$POSTGIS_DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/schema.sql
+-- Apply in the same database as DATABASE_URL, after CREATE EXTENSION postgis:
+--   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/schema.sql
 --
 -- Position is geometry(Point, 4326). Coordinates live only in that column.
 -- Every row has updated_at and a soft-delete flag (deleted). Clients use
