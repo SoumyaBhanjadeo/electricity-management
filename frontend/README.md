@@ -1,3 +1,9 @@
+# Map
+
+Assets are drawn with OpenLayers. Nearby assets are clustered into one circle so a large set is drawn as groups, not as one marker per asset. PostGIS vector tiles are not used. The colour is the condition band: green Good (8–10), gold Fair (5–7), orange Poor (3–4), red Needs repair (0–2), grey Not checked. A group uses the worst condition inside it. Tap a single asset to open its record. Hold empty ground to start a new equipment record at that point.
+
+The OpenLayers files are stored in the app. The last equipment list is saved on the phone. If the server cannot be reached, the map still opens and shows that saved list, with a note that it is the last copy. If the street tiles cannot load, the points stay on a dark background and a note says the street map is unavailable. If the map view itself cannot start, the same equipment is listed with its colours instead of a blank screen.
+
 # Offline store
 
 The phone keeps survey assets in a local SQLite database and fills it from `GET /api/v1/sync/delta`. A later sync sends the last `updated_at` it stored and applies only that response. It does not call the full GeoJSON feed.
