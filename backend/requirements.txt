@@ -7,5 +7,6 @@ python-jose==3.5.0
 cryptography==50.0.1
 bcrypt==5.0.0
 python-multipart==0.0.32
+openpyxl==3.1.5
 pytest==9.1.1
 httpx==0.28.1

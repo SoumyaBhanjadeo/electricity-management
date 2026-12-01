@@ -7,11 +7,12 @@ import Header from '../components/Header';
 import BottomNav from '../components/BottomNav';
 import HomeScreen from './HomeScreen';
 import EquipmentListScreen from './EquipmentListScreen';
-import AddEquipmentScreen from './AddEquipmentScreen';
+import EquipmentFormScreen from './EquipmentFormScreen';
 import EquipmentDetailScreen from './EquipmentDetailScreen';
 import ReportsScreen from './ReportsScreen';
 import MapScreen from './MapScreen';
 import CreateSurveyorScreen from './CreateSurveyorScreen';
+import ProfileScreen from './ProfileScreen';
 
 cssInterop(SafeAreaView, { className: 'style' });
 
@@ -19,7 +20,9 @@ export default function DashboardScreen({ session, onSignOut }) {
   const isAdmin = session.role === 'admin';
   const [tab, setTab] = useState('home');
   const [openAssetId, setOpenAssetId] = useState(null);
-  const [addingEquipment, setAddingEquipment] = useState(false);
+  const [formMode, setFormMode] = useState(null);
+  const [editingEquipment, setEditingEquipment] = useState(null);
+  const [profileOpen, setProfileOpen] = useState(false);
 
   const tabs = [
     { key: 'home', label: 'Home' },
@@ -34,17 +37,22 @@ export default function DashboardScreen({ session, onSignOut }) {
   function changeTab(next) {
     setTab(next);
     setOpenAssetId(null);
-    setAddingEquipment(false);
+    setFormMode(null);
+    setEditingEquipment(null);
+    setProfileOpen(false);
   }
 
   let body = <HomeScreen session={session} />;
-  if (tab === 'equipment' && addingEquipment) {
+  if (profileOpen) {
+    body = <ProfileScreen session={session} onSignOut={onSignOut} />;
+  } else if (tab === 'equipment' && formMode) {
     body = (
-      <AddEquipmentScreen
+      <EquipmentFormScreen
+        equipment={formMode === 'edit' ? editingEquipment : null}
         surveyorName={session.username}
-        onCancel={() => setAddingEquipment(false)}
-        onCreated={(assetId) => {
-          setAddingEquipment(false);
+        onSaved={(assetId) => {
+          setFormMode(null);
+          setEditingEquipment(null);
           setOpenAssetId(assetId);
         }}
       />
@@ -55,15 +63,22 @@ export default function DashboardScreen({ session, onSignOut }) {
         assetId={openAssetId}
         isAdmin={isAdmin}
         surveyorName={session.username}
-        onBack={() => setOpenAssetId(null)}
+        onEdit={(record) => {
+          setEditingEquipment(record);
+          setFormMode('edit');
+        }}
         onDeleted={() => setOpenAssetId(null)}
       />
     );
   } else if (tab === 'equipment') {
     body = (
       <EquipmentListScreen
+        canUpload={isAdmin}
         onOpen={setOpenAssetId}
-        onAdd={() => setAddingEquipment(true)}
+        onAdd={() => {
+          setEditingEquipment(null);
+          setFormMode('add');
+        }}
       />
     );
   } else if (tab === 'reports') {
@@ -77,7 +92,33 @@ export default function DashboardScreen({ session, onSignOut }) {
   return (
     <SafeAreaView className="flex-1 bg-ink" edges={['top', 'bottom']}>
       <StatusBar style="light" />
-      <Header username={session.username} onSignOut={onSignOut} />
+      <Header
+        username={session.username}
+        onOpenProfile={() => setProfileOpen(true)}
+        title={
+          profileOpen
+            ? undefined
+            : formMode === 'edit'
+              ? 'Edit equipment'
+              : formMode === 'add'
+                ? 'Add equipment'
+                : tab === 'equipment' && openAssetId
+                  ? 'Equipment'
+                  : undefined
+        }
+        onBack={
+          profileOpen
+            ? () => setProfileOpen(false)
+            : formMode
+              ? () => {
+                  setFormMode(null);
+                  setEditingEquipment(null);
+                }
+              : tab === 'equipment' && openAssetId
+                ? () => setOpenAssetId(null)
+                : undefined
+        }
+      />
       <View className="flex-1">{body}</View>
       <BottomNav tabs={tabs} active={tab} onChange={changeTab} />
     </SafeAreaView>

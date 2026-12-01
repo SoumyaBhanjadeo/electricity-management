@@ -18,9 +18,12 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       }
     },
-   "web": {
+    "web": {
       "bundler": "metro",
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      "expo-sqlite"
+    ]
   }
 }

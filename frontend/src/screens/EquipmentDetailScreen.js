@@ -8,10 +8,26 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { deleteEquipment, getEquipment } from '../services/equipmentService';
-import { addInspection, listInspections } from '../services/inspectionService';
+import { deleteEquipment } from '../services/equipmentService';
+import { getAsset, listLocalInspections } from '../db/database';
+import { queueCheck } from '../sync/syncEngine';
 
-export default function EquipmentDetailScreen({ assetId, isAdmin, surveyorName, onBack, onDeleted }) {
+const CONDITION_WORDS = {
+  GOOD: 'Good',
+  FAIR: 'Fair',
+  POOR: 'Poor',
+  CRITICAL: 'Needs repair',
+};
+
+function conditionText(score, band) {
+  if (score == null) {
+    return 'Not checked yet';
+  }
+  const word = CONDITION_WORDS[band] || band;
+  return word ? `${score} out of 10 · ${word}` : `${score} out of 10`;
+}
+
+export default function EquipmentDetailScreen({ assetId, isAdmin, surveyorName, onEdit, onDeleted }) {
   const [equipment, setEquipment] = useState(null);
   const [inspections, setInspections] = useState([]);
   const [surveyedOn, setSurveyedOn] = useState(new Date().toISOString().slice(0, 10));
@@ -25,8 +41,8 @@ export default function EquipmentDetailScreen({ assetId, isAdmin, surveyorName, 
     setError('');
     try {
       const [record, history] = await Promise.all([
-        getEquipment(assetId),
-        listInspections(assetId),
+        getAsset(assetId),
+        listLocalInspections(assetId),
       ]);
       setEquipment(record);
       setInspections(history);
@@ -45,14 +61,14 @@ export default function EquipmentDetailScreen({ assetId, isAdmin, surveyorName, 
     setSaving(true);
     setError('');
     try {
-      await addInspection(assetId, {
+      await queueCheck(assetId, {
         surveyed_on: surveyedOn,
         surveyor: surveyorName,
         condition_score: Number(conditionScore),
       });
       await load();
     } catch (err) {
-      setError(err.message || 'Could not add the inspection.');
+      setError(err.message || 'Could not save this check.');
     } finally {
       setSaving(false);
     }
@@ -61,7 +77,7 @@ export default function EquipmentDetailScreen({ assetId, isAdmin, surveyorName, 
   function onDelete() {
     Alert.alert(
       'Delete equipment',
-      `Delete ${assetId} and its inspections?`,
+      `Delete ${assetId} and every check recorded for it?`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -90,9 +106,6 @@ export default function EquipmentDetailScreen({ assetId, isAdmin, surveyorName, 
 
   return (
     <ScrollView className="flex-1 bg-ink" contentContainerClassName="p-5">
-      <Pressable onPress={onBack}>
-        <Text className="mb-3 text-gold">Back</Text>
-      </Pressable>
       {equipment ? (
         <View className="mb-4 rounded-xl bg-panel p-4">
           <Text className="text-xl font-bold text-white">{equipment.name}</Text>
@@ -102,24 +115,35 @@ export default function EquipmentDetailScreen({ assetId, isAdmin, surveyorName, 
             {equipment.latitude}, {equipment.longitude}
           </Text>
           <Text className="mt-1 text-gold">
-            Condition {equipment.condition_score ?? '—'} {equipment.condition_band || ''}
+            Latest condition: {conditionText(equipment.condition_score, equipment.condition_band)}
           </Text>
+          <Pressable
+            onPress={() => onEdit(equipment)}
+            className="mt-4 items-center rounded-lg border border-gold py-2.5"
+          >
+            <Text className="font-bold text-gold">Edit</Text>
+          </Pressable>
         </View>
       ) : null}
 
-      <Text className="mb-2 text-lg font-bold text-white">Inspections</Text>
-      {inspections.length === 0 ? <Text className="mb-3 text-mist">No inspections yet.</Text> : null}
+      <Text className="mb-1 text-lg font-bold text-white">Earlier checks</Text>
+      <Text className="mb-3 text-mist">
+        Each card is one visit. It shows the day it was checked, who checked it, and the condition score.
+      </Text>
+      {inspections.length === 0 ? <Text className="mb-3 text-mist">No one has checked this equipment yet.</Text> : null}
       {inspections.map((visit) => (
         <View key={visit.id} className="mb-2 rounded-xl bg-panel p-3">
-          <Text className="text-white">{visit.surveyed_on}</Text>
-          <Text className="text-mist">{visit.surveyor}</Text>
-          <Text className="text-gold">
-            {visit.condition_score} · {visit.condition_band}
-          </Text>
+          <Text className="text-white">Checked on {visit.surveyed_on}</Text>
+          <Text className="mt-1 text-mist">By {visit.surveyor}</Text>
+          <Text className="mt-1 text-gold">{conditionText(visit.condition_score, visit.condition_band)}</Text>
         </View>
       ))}
 
-      <Text className="mb-2 mt-4 text-lg font-bold text-white">Add inspection</Text>
+      <Text className="mb-1 mt-4 text-lg font-bold text-white">Record a new check</Text>
+      <Text className="mb-3 text-mist">
+        After you look at this equipment, enter the date and a score from 0 (very bad) to 10 (excellent).
+      </Text>
+      <Text className="mb-2 text-sm text-line">Date checked</Text>
       <TextInput
         value={surveyedOn}
         onChangeText={setSurveyedOn}
@@ -127,10 +151,11 @@ export default function EquipmentDetailScreen({ assetId, isAdmin, surveyorName, 
         placeholderTextColor="#8A8A8A"
         className="mb-3 rounded-xl bg-panel px-3.5 py-3 text-white"
       />
+      <Text className="mb-2 text-sm text-line">Condition score (0-10)</Text>
       <TextInput
         value={conditionScore}
         onChangeText={setConditionScore}
-        placeholder="Score 0-10"
+        placeholder="8"
         placeholderTextColor="#8A8A8A"
         keyboardType="number-pad"
         className="mb-3 rounded-xl bg-panel px-3.5 py-3 text-white"
@@ -141,7 +166,7 @@ export default function EquipmentDetailScreen({ assetId, isAdmin, surveyorName, 
         disabled={saving}
         className="min-h-12 items-center justify-center rounded-xl bg-gold"
       >
-        {saving ? <ActivityIndicator color="#1A1A1A" /> : <Text className="font-bold text-ink">Save inspection</Text>}
+        {saving ? <ActivityIndicator color="#1A1A1A" /> : <Text className="font-bold text-ink">Save this check</Text>}
       </Pressable>
 
       {isAdmin ? (
