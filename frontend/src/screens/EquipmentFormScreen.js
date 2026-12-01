@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import Toast from 'react-native-toast-message';
 import { createEquipment, getEquipment, updateEquipment } from '../services/equipmentService';
 
 const ASSET_TYPES = ['pole', 'valve', 'manhole', 'transformer'];
@@ -170,6 +171,10 @@ export default function EquipmentFormScreen({ equipment, surveyorName, onSaved, 
     try {
       if (editing) {
         const updated = await updateEquipment(equipment.asset_id, formBody());
+        Toast.show({
+          type: 'success',
+          text1: 'Equipment updated',
+        });
         onSaved(updated.asset_id);
         return;
       }
@@ -181,6 +186,10 @@ export default function EquipmentFormScreen({ equipment, surveyorName, onSaved, 
         asset_id: code,
         ...formBody(),
         attribute_json: attributesForCreate.details,
+      });
+      Toast.show({
+        type: 'success',
+        text1: 'Equipment added',
       });
       onSaved(created.asset_id);
     } catch (err) {
@@ -224,7 +233,7 @@ export default function EquipmentFormScreen({ equipment, surveyorName, onSaved, 
                 setMeasurementError('');
                 setMeasurements((current) => ({ ...current, [field.key]: text }));
               }}
-              placeholder={field.placeholder}
+              placeholder={`Enter the ${field.label.toLowerCase()}`}
               keyboardType={field.number ? 'decimal-pad' : 'default'}
             />
           ))}
@@ -235,7 +244,7 @@ export default function EquipmentFormScreen({ equipment, surveyorName, onSaved, 
         label="Elevation (m)"
         value={elevation}
         onChangeText={setElevation}
-        placeholder="44.5"
+        placeholder="Enter the elevation of the equipment"
         keyboardType="decimal-pad"
         required={false}
       />

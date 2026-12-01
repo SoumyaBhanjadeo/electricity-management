@@ -232,20 +232,30 @@ def get_repair_list(db: Session) -> List[Dict[str, Any]]:
     ).all()
     repairs = []
     for eq in active_equipment:
-        if eq.visits:
-            latest = sorted(eq.visits, key=lambda v: v.surveyed_on, reverse=True)[0]
-            if latest.condition_score < 5:
-                repairs.append({
-                    "asset_id": eq.asset_id,
-                    "name": eq.name,
-                    "asset_type": eq.asset_type,
-                    "latitude": eq.latitude,
-                    "longitude": eq.longitude,
-                    "status": eq.status,
-                    "latest_condition_score": latest.condition_score,
-                    "latest_condition_band": latest.condition_band,
-                    "latest_surveyed_on": latest.surveyed_on,
-                })
+        visits = [visit for visit in eq.visits if visit.is_active]
+        if visits:
+            latest = max(visits, key=lambda visit: (visit.surveyed_on, visit.id or 0))
+            score = latest.condition_score
+            band = latest.condition_band
+            surveyed_on = latest.surveyed_on
+        elif eq.condition_score is not None:
+            score = eq.condition_score
+            band = eq.condition_band
+            surveyed_on = eq.surveyed_on
+        else:
+            continue
+        if score < 5 and surveyed_on is not None:
+            repairs.append({
+                "asset_id": eq.asset_id,
+                "name": eq.name,
+                "asset_type": eq.asset_type,
+                "latitude": eq.latitude,
+                "longitude": eq.longitude,
+                "status": eq.status,
+                "latest_condition_score": score,
+                "latest_condition_band": band or "UNKNOWN",
+                "latest_surveyed_on": surveyed_on,
+            })
     return repairs
 
 def get_frequently_visited(db: Session, limit: int = 10) -> List[Dict[str, Any]]:
