@@ -8,9 +8,8 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { deleteEquipment } from '../services/equipmentService';
-import { getAsset, listLocalInspections } from '../db/database';
-import { queueCheck } from '../sync/syncEngine';
+import { deleteEquipment, getEquipment } from '../services/equipmentService';
+import { addInspection, listInspections } from '../services/inspectionService';
 
 const CONDITION_WORDS = {
   GOOD: 'Good',
@@ -41,8 +40,8 @@ export default function EquipmentDetailScreen({ assetId, isAdmin, surveyorName, 
     setError('');
     try {
       const [record, history] = await Promise.all([
-        getAsset(assetId),
-        listLocalInspections(assetId),
+        getEquipment(assetId),
+        listInspections(assetId),
       ]);
       setEquipment(record);
       setInspections(history);
@@ -61,7 +60,7 @@ export default function EquipmentDetailScreen({ assetId, isAdmin, surveyorName, 
     setSaving(true);
     setError('');
     try {
-      await queueCheck(assetId, {
+      await addInspection(assetId, {
         surveyed_on: surveyedOn,
         surveyor: surveyorName,
         condition_score: Number(conditionScore),

@@ -1,5 +1,6 @@
 import { NativeModules } from 'react-native';
 import { getExpoGoProjectConfig } from 'expo';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
 
 function hostFromUrl(url) {
@@ -42,33 +43,54 @@ function browserStorage() {
   return localStorage;
 }
 
-export function readSession() {
-  const store = browserStorage();
-  if (!store) {
-    return memorySession;
-  }
-  const raw = store.getItem(STORAGE_KEY);
+function parseSession(raw) {
   if (!raw) {
     return null;
   }
   try {
     return JSON.parse(raw);
   } catch {
-    store.removeItem(STORAGE_KEY);
     return null;
   }
 }
 
-export function writeSession(session) {
+export function readSession() {
+  return memorySession;
+}
+
+export async function loadSession() {
+  const store = browserStorage();
+  if (store) {
+    const session = parseSession(store.getItem(STORAGE_KEY));
+    if (!session) {
+      store.removeItem(STORAGE_KEY);
+    }
+    memorySession = session;
+    return session;
+  }
+  const session = parseSession(await AsyncStorage.getItem(STORAGE_KEY));
+  if (!session) {
+    await AsyncStorage.removeItem(STORAGE_KEY);
+  }
+  memorySession = session;
+  return session;
+}
+
+export async function writeSession(session) {
   memorySession = session;
   const store = browserStorage();
-  if (!store) {
+  if (store) {
+    if (session) {
+      store.setItem(STORAGE_KEY, JSON.stringify(session));
+    } else {
+      store.removeItem(STORAGE_KEY);
+    }
     return;
   }
   if (session) {
-    store.setItem(STORAGE_KEY, JSON.stringify(session));
+    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(session));
   } else {
-    store.removeItem(STORAGE_KEY);
+    await AsyncStorage.removeItem(STORAGE_KEY);
   }
 }
 

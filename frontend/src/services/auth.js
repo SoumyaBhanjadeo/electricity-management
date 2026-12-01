@@ -1,11 +1,11 @@
-import api, { readSession, writeSession } from '../config/axiosConfig';
+import api, { loadSession, writeSession } from '../config/axiosConfig';
 
 export function getSession() {
-  return readSession();
+  return loadSession();
 }
 
-export function logout() {
-  writeSession(null);
+export async function logout() {
+  await writeSession(null);
 }
 
 export async function login(username, password) {
@@ -24,7 +24,7 @@ export async function login(username, password) {
     role: data.role,
     username: data.username,
   };
-  writeSession(session);
+  await writeSession(session);
   return session;
 }
 
