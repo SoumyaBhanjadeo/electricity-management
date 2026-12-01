@@ -2,7 +2,7 @@
 
 Field staff record electrical equipment and later checks. The office can review those records, see what needs repair, and keep the list up to date.
 
-Two people use the app:
+Use of the app:
 
 - A **surveyor** adds equipment, updates it, and records a check after looking at it.
 - An **admin** can do that too, and can also delete equipment, create surveyor accounts, and upload a CSV or Excel sheet of many records at once.
