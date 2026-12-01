@@ -43,14 +43,25 @@ function dateText(value) {
   return String(value).slice(0, 10);
 }
 
-export default function EquipmentFormScreen({ equipment, surveyorName, onSaved }) {
+function coordinateText(value) {
+  if (value == null || value === '') {
+    return '';
+  }
+  const number = Number(value);
+  if (!Number.isFinite(number)) {
+    return String(value);
+  }
+  return String(Math.round(number * 1e6) / 1e6);
+}
+
+export default function EquipmentFormScreen({ equipment, surveyorName, onSaved, location }) {
   const editing = Boolean(equipment);
   const [assetId, setAssetId] = useState(equipment?.asset_id || '');
   const [name, setName] = useState(equipment?.name || '');
   const [assetType, setAssetType] = useState(equipment?.asset_type || 'pole');
   const [status, setStatus] = useState(equipment?.status || 'active');
-  const [latitude, setLatitude] = useState(equipment?.latitude == null ? '' : String(equipment.latitude));
-  const [longitude, setLongitude] = useState(equipment?.longitude == null ? '' : String(equipment.longitude));
+  const [latitude, setLatitude] = useState(coordinateText(equipment?.latitude ?? location?.latitude));
+  const [longitude, setLongitude] = useState(coordinateText(equipment?.longitude ?? location?.longitude));
   const [elevation, setElevation] = useState(equipment?.elevation_m == null ? '' : String(equipment.elevation_m));
   const [measurements, setMeasurements] = useState({});
   const [measurementError, setMeasurementError] = useState('');
@@ -228,7 +239,13 @@ export default function EquipmentFormScreen({ equipment, surveyorName, onSaved }
         keyboardType="decimal-pad"
         required={false}
       />
-      <Field label="Latitude" value={latitude} onChangeText={setLatitude} placeholder="Enter the latitude of the equipment" />
+      <Field
+        label="Latitude"
+        value={latitude}
+        onChangeText={setLatitude}
+        placeholder="Enter the latitude of the equipment"
+        hint={location ? 'Taken from where you held the map.' : undefined}
+      />
       <Field label="Longitude" value={longitude} onChangeText={setLongitude} placeholder="Enter the longitude of the equipment" />
       <Field label="Survey date" value={surveyedOn} onChangeText={setSurveyedOn} placeholder="Enter the survey date of the equipment" />
       <Field label="Condition score (0-10)" value={conditionScore} onChangeText={setConditionScore} placeholder="Enter a number between 0 and 10" />

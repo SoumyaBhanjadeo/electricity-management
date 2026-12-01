@@ -22,6 +22,8 @@ export default function DashboardScreen({ session, onSignOut }) {
   const [openAssetId, setOpenAssetId] = useState(null);
   const [formMode, setFormMode] = useState(null);
   const [editingEquipment, setEditingEquipment] = useState(null);
+  const [captureLocation, setCaptureLocation] = useState(null);
+  const [openedFromMap, setOpenedFromMap] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
 
   const tabs = [
@@ -39,7 +41,51 @@ export default function DashboardScreen({ session, onSignOut }) {
     setOpenAssetId(null);
     setFormMode(null);
     setEditingEquipment(null);
+    setCaptureLocation(null);
+    setOpenedFromMap(false);
     setProfileOpen(false);
+  }
+
+  function openMapRecord(assetId) {
+    setProfileOpen(false);
+    setFormMode(null);
+    setEditingEquipment(null);
+    setCaptureLocation(null);
+    setOpenedFromMap(true);
+    setOpenAssetId(assetId);
+    setTab('equipment');
+  }
+
+  function startMapCapture(point) {
+    setProfileOpen(false);
+    setEditingEquipment(null);
+    setOpenAssetId(null);
+    setCaptureLocation(point);
+    setFormMode('add');
+    setOpenedFromMap(true);
+    setTab('equipment');
+  }
+
+  function goBack() {
+    if (formMode === 'edit') {
+      setFormMode(null);
+      setEditingEquipment(null);
+      return;
+    }
+    if (formMode) {
+      setFormMode(null);
+      setCaptureLocation(null);
+      if (openedFromMap) {
+        setOpenedFromMap(false);
+        setTab('map');
+      }
+      return;
+    }
+    setOpenAssetId(null);
+    if (openedFromMap) {
+      setOpenedFromMap(false);
+      setTab('map');
+    }
   }
 
   let body = <HomeScreen session={session} />;
@@ -49,6 +95,7 @@ export default function DashboardScreen({ session, onSignOut }) {
     body = (
       <EquipmentFormScreen
         equipment={formMode === 'edit' ? editingEquipment : null}
+        location={formMode === 'add' ? captureLocation : null}
         surveyorName={session.username}
         onSaved={(assetId) => {
           setFormMode(null);
@@ -67,7 +114,13 @@ export default function DashboardScreen({ session, onSignOut }) {
           setEditingEquipment(record);
           setFormMode('edit');
         }}
-        onDeleted={() => setOpenAssetId(null)}
+        onDeleted={() => {
+          setOpenAssetId(null);
+          if (openedFromMap) {
+            setOpenedFromMap(false);
+            setTab('map');
+          }
+        }}
       />
     );
   } else if (tab === 'equipment') {
@@ -77,6 +130,8 @@ export default function DashboardScreen({ session, onSignOut }) {
         onOpen={setOpenAssetId}
         onAdd={() => {
           setEditingEquipment(null);
+          setCaptureLocation(null);
+          setOpenedFromMap(false);
           setFormMode('add');
         }}
       />
@@ -84,7 +139,7 @@ export default function DashboardScreen({ session, onSignOut }) {
   } else if (tab === 'reports') {
     body = <ReportsScreen />;
   } else if (tab === 'map') {
-    body = <MapScreen />;
+    body = <MapScreen onOpenRecord={openMapRecord} onStartCapture={startMapCapture} />;
   } else if (tab === 'surveyors' && isAdmin) {
     body = <CreateSurveyorScreen />;
   }
@@ -109,14 +164,9 @@ export default function DashboardScreen({ session, onSignOut }) {
         onBack={
           profileOpen
             ? () => setProfileOpen(false)
-            : formMode
-              ? () => {
-                  setFormMode(null);
-                  setEditingEquipment(null);
-                }
-              : tab === 'equipment' && openAssetId
-                ? () => setOpenAssetId(null)
-                : undefined
+            : formMode || (tab === 'equipment' && openAssetId)
+              ? goBack
+              : undefined
         }
       />
       <View className="flex-1">{body}</View>
