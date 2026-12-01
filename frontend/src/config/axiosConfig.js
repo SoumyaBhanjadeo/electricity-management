@@ -1,18 +1,21 @@
 import { NativeModules } from 'react-native';
+import { getExpoGoProjectConfig } from 'expo';
 import axios from 'axios';
 
-function devHost() {
-  let url = NativeModules?.SourceCode?.scriptURL || '';
-  if (!url) {
-    try {
-      const getDevServer = require('react-native/Libraries/Core/Devtools/getDevServer').default;
-      url = getDevServer().url || '';
-    } catch {
-      url = '';
-    }
-  }
-  const match = String(url).match(/(?:https?|exp):\/\/([^:/]+)/);
+function hostFromUrl(url) {
+  const match = String(url || '').match(/(?:https?|exp):\/\/([^:/]+)/);
   return match ? match[1] : '';
+}
+
+function devHost() {
+  const fromBundle = hostFromUrl(NativeModules?.SourceCode?.scriptURL);
+  if (fromBundle) {
+    return fromBundle;
+  }
+  const project = getExpoGoProjectConfig();
+  const debuggerHost = project?.debuggerHost || '';
+  const host = debuggerHost.split(':')[0];
+  return host || hostFromUrl(project?.logUrl);
 }
 
 function apiBaseUrl() {
@@ -105,9 +108,13 @@ api.interceptors.response.use(
   (error) => {
     if (!error.response) {
       const target = error.config?.baseURL || API_URL || 'the API';
-      return Promise.reject(new Error(`Cannot reach the server at ${target}.`));
+      const failure = new Error(`Cannot reach the server at ${target}.`);
+      failure.status = 0;
+      return Promise.reject(failure);
     }
-    return Promise.reject(new Error(errorMessage(error.response.data, error.response.status)));
+    const failure = new Error(errorMessage(error.response.data, error.response.status));
+    failure.status = error.response.status;
+    return Promise.reject(failure);
   }
 );
 

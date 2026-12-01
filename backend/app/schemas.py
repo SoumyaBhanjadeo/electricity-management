@@ -155,11 +155,28 @@ class NearestEquipmentResponse(BaseModel):
     distance_km: float
     condition_score: Optional[int] = None
 
+class UploadedEquipment(BaseModel):
+    asset_id: str
+    name: str
+    asset_type: str
+    status: str
+    surveyor: str
+    surveyed_on: date
+    condition_score: int
+
+class RejectedEquipment(BaseModel):
+    asset_id: Optional[str] = None
+    name: Optional[str] = None
+    asset_type: Optional[str] = None
+    rejection_reason: str
+
 class BulkUploadResponse(BaseModel):
     rows_read: int
     rows_accepted: int
     rows_rejected: int
     rejects_file: Optional[str] = None
+    accepted: List[UploadedEquipment] = []
+    rejected: List[RejectedEquipment] = []
 
 class MessageResponse(BaseModel):
     success: bool = True

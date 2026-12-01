@@ -21,6 +21,11 @@ export async function createEquipment(equipment) {
   return data;
 }
 
+export async function updateEquipment(assetId, equipment) {
+  const { data } = await api.put(`/records/${encodeURIComponent(assetId)}`, equipment);
+  return data;
+}
+
 export async function deleteEquipment(assetId) {
   const { data } = await api.delete(`/records/${encodeURIComponent(assetId)}`);
   return data;

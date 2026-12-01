@@ -7,11 +7,14 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { listEquipment } from '../services/equipmentService';
+import { listAssets } from '../db/database';
+import { listSyncFailures, pullAndFlush } from '../sync/syncEngine';
+import EquipmentUpload from '../components/EquipmentUpload';
 
-export default function EquipmentListScreen({ onOpen, onAdd }) {
+export default function EquipmentListScreen({ onOpen, onAdd, canUpload }) {
   const [search, setSearch] = useState('');
   const [items, setItems] = useState([]);
+  const [failures, setFailures] = useState([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
 
@@ -19,8 +22,13 @@ export default function EquipmentListScreen({ onOpen, onAdd }) {
     setLoading(true);
     setError('');
     try {
-      const page = await listEquipment({ search: query });
-      setItems(page.items || []);
+      try {
+        await pullAndFlush();
+      } catch (err) {
+        setError(err.message || 'Could not sync changes.');
+      }
+      setItems(await listAssets(query));
+      setFailures(await listSyncFailures());
     } catch (err) {
       setError(err.message || 'Could not load equipment.');
     } finally {
@@ -48,6 +56,13 @@ export default function EquipmentListScreen({ onOpen, onAdd }) {
         placeholderTextColor="#8A8A8A"
         className="mb-4 rounded-xl bg-panel px-3.5 py-3 text-white"
       />
+      {canUpload ? <EquipmentUpload onUploaded={() => load(search)} /> : null}
+      {failures.map((failure) => (
+        <View key={failure.id} className="mb-3 rounded-xl border border-blush bg-panel p-3">
+          <Text className="font-bold text-blush">Not saved{failure.assetId ? `: ${failure.assetId}` : ''}</Text>
+          <Text className="mt-1 text-mist">{failure.reason}</Text>
+        </View>
+      ))}
       {loading ? <ActivityIndicator color="#F5C542" /> : null}
       {error ? <Text className="mb-3 text-blush">{error}</Text> : null}
       {!loading && items.length === 0 ? (
